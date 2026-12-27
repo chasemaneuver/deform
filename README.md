@@ -2,8 +2,8 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25696417.svg)](https://doi.org/10.5281/zenodo.25696417)
-[![Zenodo views](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fzenodo.org%2Fapi%2Frecords%2F22968007&query=%24.stats.views&label=Zenodo%20views&color=blue)](https://doi.org/10.5281/zenodo.25696417)
-[![Zenodo downloads](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fzenodo.org%2Fapi%2Frecords%2F22968007&query=%24.stats.downloads&label=Zenodo%20downloads&color=green)](https://doi.org/10.5281/zenodo.25696417)
+[![Zenodo views](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fzenodo.org%2Fapi%2Frecords%2F25696417&query=%24.stats.unique_views&label=Zenodo%20views&color=blue)](https://doi.org/10.5281/zenodo.25696417)
+[![Zenodo downloads](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fzenodo.org%2Fapi%2Frecords%2F25696417&query=%24.stats.unique_downloads&label=Zenodo%20downloads&color=green)](https://doi.org/10.5281/zenodo.25696417)
 
 **DeForm** is a MATLAB application for comparing linearised and finite deformation. Change the rotation, shear and normal inputs of a three-dimensional letter **M** and watch how its edges and volume change.
 
