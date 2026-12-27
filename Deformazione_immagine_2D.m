@@ -78,16 +78,18 @@ X_coords = [X_flat; Y_flat];
 epsilon = [epsilon_xx,    gamma/2;
            gamma/2,       epsilon_yy];
 
-% Step 2: Costruzione di w (Tensore delle piccole rotazioni)
-w = [  0,        theta/2;
-       -theta/2,    0      ];
+% Step 2: stessa convenzione del quadrato e di R, angolo fisico in radianti.
+% Le coordinate sono [colonna; riga]. In imshow la riga cresce verso il
+% basso, quindi una rotazione positiva appare oraria sullo schermo.
+w = [0,     -theta;
+     theta,  0];
 
 % Step 3: Calcolo di H (Tensore del gradiente di spostamento)
 H = epsilon + w;
 
-% Step 4: Calcolo delle nuove coordinate
-u_small = H * X_coords;
-x_small = X_coords + u_small;
+% Step 4: la stessa matrice serve per i pixel, gli angoli e l'inversa.
+A_small = eye(2) + H;
+x_small = A_small * X_coords;
 
 %% Sezione 2: Grandi Deformazioni
 
@@ -96,13 +98,22 @@ x_small = X_coords + u_small;
 % Step 5a: Costruzione della matrice di rotazione R
 R = [cos(theta), -sin(theta); sin(theta), cos(theta)];
 
-% Step 5b: Costruzione del Tensore di allungamento destro U
+% Step 5b: fattore simmetrico assegnato
 epsilon_large = [epsilon_xx,    gamma/2;
                  gamma/2,       epsilon_yy];
-U = eye(2) + epsilon_large;
+A = eye(2) + epsilon_large;
 
 % Step 5c: Calcolo del gradiente di deformazione F
-F = R * U;
+F = R * A;
+stato = statoMappaDeForm(F,A,H);
+% Un determinante negativo permette ancora il ricampionamento affine.
+% Verificare entrambe le inverse prima di creare la griglia di uscita.
+if ~stato.finita.invertibile
+    error('DeForm:InversaFinita','Mappa finita non invertibile in modo affidabile. %s',stato.finita.testo);
+end
+if ~stato.lineare.invertibile
+    error('DeForm:InversaLineare','Mappa linearizzata non invertibile in modo affidabile. %s',stato.lineare.testo);
+end
 
 % Step 6: Calcolo delle nuove coordinate 
 x_large = F * X_coords;
@@ -115,8 +126,7 @@ corners = [1, cols, cols, 1;
 
 % Applicazione delle deformazioni ai quattro angoli
 % Piccole deformazioni
-u_small_corners = H * corners;
-x_small_corners = corners + u_small_corners;
+x_small_corners = A_small * corners;
 
 % Grandi deformazioni
 x_large_corners = F * corners;
@@ -155,9 +165,9 @@ Yq_small_flat = Yq_small(:)';
 
 Xq_small_coords = [Xq_small_flat; Yq_small_flat];
 
-% Calcolo delle coordinate inverse
-A_small = eye(2) - H;  % Approssimazione per piccole deformazioni
-orig_coords_small = A_small \ (Xq_small_coords - H * [0;0]);
+% Inversa esatta della mappa linearizzata (eq. 45). I-H approssima
+% l'inversa al primo ordine e non va usata come matrice del sistema.
+orig_coords_small = A_small \ Xq_small_coords;
 
 orig_x_small = reshape(orig_coords_small(1, :), size(Xq_small));
 orig_y_small = reshape(orig_coords_small(2, :), size(Yq_small));
@@ -168,14 +178,25 @@ Yq_large_flat = Yq_large(:)';
 
 Xq_large_coords = [Xq_large_flat; Yq_large_flat];
 
-% Calcolo delle coordinate inverse
-% inv_F = inv(F); non consigliata
-orig_coords_large = F\Xq_large_coords;
+% Inversa della mappa finita (eq. 46).
+orig_coords_large = F \ Xq_large_coords;
 
 orig_x_large = reshape(orig_coords_large(1, :), size(Xq_large));
 orig_y_large = reshape(orig_coords_large(2, :), size(Yq_large));
 
 %% Sezione 6: Interpolazione dell'immagine a colori
+
+% Un errore di arrotondamento puo' portare un pixel di bordo appena fuori
+% dalla griglia (es. cos(pi/2)). Correggi solo questa fascia prima di interp2.
+tol = 8 * eps(max(rows,cols));
+orig_x_small(abs(orig_x_small - 1) <= tol) = 1;
+orig_x_small(abs(orig_x_small - cols) <= tol) = cols;
+orig_y_small(abs(orig_y_small - 1) <= tol) = 1;
+orig_y_small(abs(orig_y_small - rows) <= tol) = rows;
+orig_x_large(abs(orig_x_large - 1) <= tol) = 1;
+orig_x_large(abs(orig_x_large - cols) <= tol) = cols;
+orig_y_large(abs(orig_y_large - 1) <= tol) = 1;
+orig_y_large(abs(orig_y_large - rows) <= tol) = rows;
 
 % Inizializzazione delle immagini deformate
 I_small = zeros(size(Xq_small, 1), size(Xq_small, 2), channels);
@@ -195,7 +216,10 @@ end
 
 %% Sezione 7: Visualizzazione delle immagini
 
-figure;
+disp(stato.finita.testo);
+disp(stato.lineare.testo);
+disp(stato.descrizioneA);
+figure('Position',[100 100 1050 480]);
 
 % Visualizzazione dell'Immagine Originale
 subplot(1, 3, 1);
@@ -205,12 +229,12 @@ title('Immagine Originale');
 % Visualizzazione dell'Immagine Deformata (Piccole Deformazioni)
 subplot(1, 3, 2);
 imshow(I_small);
-title('Piccole Deformazioni (\epsilon e w)');
+title([{'Linearizzata'}; strsplit(stato.lineare.testo,' | ')'],'FontSize',10);
 
 % Visualizzazione dell'Immagine Deformata (Grandi Deformazioni)
 subplot(1, 3, 3);
 imshow(I_large);
-title('Grandi Deformazioni (F)');
+title([{'Finita'}; strsplit(stato.finita.testo,' | ')'],'FontSize',10);
 
 %% Sezione 8: Visualizzazione dei Valori di Input
 

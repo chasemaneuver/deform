@@ -1,0 +1,10 @@
+parameter,value
+theta_x,0.050000000000000003
+theta_y,0.029999999999999999
+theta_z,0.040000000000000001
+gamma_xy,0.02
+gamma_xz,-0.014999999999999999
+gamma_yz,0.01
+epsilon_xx,0.01
+epsilon_yy,-0.0050000000000000001
+epsilon_zz,0.02

@@ -5,30 +5,33 @@
 [![Zenodo views](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fzenodo.org%2Fapi%2Frecords%2F22968007&query=%24.stats.views&label=Zenodo%20views&color=blue)](https://zenodo.org/records/22968007)
 [![Zenodo downloads](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fzenodo.org%2Fapi%2Frecords%2F22968007&query=%24.stats.downloads&label=Zenodo%20downloads&color=green)](https://zenodo.org/records/22968007)
 
-This repository contains the MATLAB codes developed for the academic project *From Deformation Theory to Interactive Visualization: Development of an Application for Engineering Education*, carried out as part of the final coursework requirements for Aerospace Engineering at Politecnico di Milano.
+**DeForm** is a MATLAB application for comparing linearised and finite deformation. Change the rotation, shear and normal inputs of a three-dimensional letter **M** and watch how its edges and volume change.
 
-The project develops **DeForm**, an educational visualization tool for comparing infinitesimal-strain and finite-deformation kinematics. The numerical examples progress from the deformation of a two-dimensional square to image warping, three-dimensional bodies, a position-dependent transformation, a simplified Poisson-effect example, and an interactive three-dimensional model of the letter **M**. The scripts display the reference, infinitesimally deformed, and finitely deformed configurations so that the differences between the two formulations can be examined directly.
+[![The reference M in blue, the linearised map in dashed green and the finite map in red](media/DeForm-M.gif)](Video_animazione_lettera_M.md)
 
-The accompanying paper also discusses structural-mechanics concepts through the SpaceX CRS-7 accident as a motivating case study. The codes in this repository are general educational demonstrations; they do not reproduce the launch vehicle, identify the cause of the accident, or constitute a validated structural analysis of that event.
+[Download the full MP4](https://github.com/chasemaneuver/deform/raw/main/media/DeForm-M.mp4) · [Animation and model details](Video_animazione_lettera_M.md) · [Run the tests](#tests)
+
+## Quick start
+
+Download or clone this repository. Open its root folder in MATLAB and run
+
+```matlab
+Funzione_DeForm
+```
+
+Try rotating the M about the z-axis with all other sliders at zero. The finite rotation preserves every edge length. In the linearised view, the eight edges in the two planar profiles lengthen while the five connecting edges remain unchanged. The plot title reports the determinant of each map.
+
+Choose **Finale del filmato** to reproduce the last frame using the same parameters and finite map as the movie. **Ripristina** resets the sliders, view and default model.
 
 ## Project scope
 
-The computational work includes:
+Michelle Vrapi developed DeForm as an individual academic project in Aerospace Engineering at Politecnico di Milano. The accompanying paper discusses structural mechanics through the SpaceX CRS-7 accident. The MATLAB examples illustrate general kinematics and the limits of linearisation. They do not reconstruct the accident or establish its cause.
 
-- two-dimensional deformation of a square under prescribed rotation, shear, and normal-strain parameters;
-- comparison between the displacement-gradient approximation and a finite transformation assembled from rotations, stretches, and shears;
-- calculation and comparison of the infinitesimal strain tensor and the Green–Lagrange strain tensor;
-- evaluation and visualization of nominal fibre strains;
-- inverse mapping and bilinear interpolation for the deformation of a colour image;
-- three-dimensional deformation of a cube and of an extruded letter **M**;
-- a position-dependent transformation applied to a four-cube assembly;
-- a simplified linear-elastic illustration of Poisson contraction under axial loading;
-- an animation of the transition between prescribed initial and final deformation parameters;
-- an interactive MATLAB interface with sliders for rotations, angular shears, and normal-deformation parameters.
+Start with the square to compare nominal strains along six fibres. The image example applies the same two mapping methods to a colour image. The cube and the extruded **M** extend the comparison to three dimensions. Two further examples use four cubes to explore a spatially varying deformation and the Poisson effect under compression.
 
 ## Kinematic model and limitations
 
-For the infinitesimal formulation, the displacement gradient is decomposed into symmetric and skew-symmetric parts,
+The displacement gradient has symmetric and skew-symmetric parts.
 
 $$
 \mathbf{H}=\nabla_{\!\mathbf{X}}\mathbf{u}
@@ -54,62 +57,52 @@ $$
 
 The finite transformations are intended to illustrate kinematic differences and the limits of the infinitesimal approximation. Their result depends on the selected parameter definitions and on the order in which the transformations are composed. Except for the position-dependent example, the prescribed mappings are spatially homogeneous.
 
-The repository does not implement a finite-element solver, solve a structural boundary-value problem, enforce equilibrium, or model constitutive nonlinearity, contact, damage, fracture, fatigue evolution, or dynamic failure. The Poisson-effect script is a simplified uniaxial, linear-elastic demonstration. The results are therefore suitable for teaching, visualization, and preliminary comparison, but not for structural certification or accident reconstruction.
+The prescribed rotation angles enter the skew matrix in full. The factor of one half in the skew projection cancels when the two opposite entries are subtracted. The off-diagonal entries of the symmetric input carry half the engineering shear.
+
+The large-input examples for the square, cube and static M deliberately reverse orientation. The finite determinants are −0.22 in the square and −0.39825 in the cube and static M. These cases demonstrate an inadmissible material deformation. A positive determinant alone cannot establish the accuracy of the linearised prediction.
+
+The scripts are educational examples. A structural design assessment would also require a constitutive model, suitable boundary conditions and an equilibrium solution.
 
 ## Repository structure
 
-```text
-.
-|-- Animazione_letteraM.m
-|-- Deformazione_cubo_3D.m
-|-- Deformazione_funzione_posizione.m
-|-- Deformazione_immagine_2D.m
-|-- Deformazione_letteraM_3D.m
-|-- Deformazioni_quadrato_2D.m
-|-- Effetto_Poisson.m
-|-- Funzione_DeForm.m
-|-- Video_animazione_lettera_M.md
-|-- LICENSE
-`-- README.md
-```
+The sixteen MATLAB source files are in the repository root. The [media](media) directory contains the MP4 and its animated preview. The [tests](tests) directory contains the test suite and reference data.
 
 ## MATLAB files
 
 | File | Purpose |
 |---|---|
-| `Deformazioni_quadrato_2D.m` | Compares infinitesimal and finite deformation of a square; evaluates Green–Lagrange strain, fibre strains, rigid-body rotation, axial deformation, and pure shear. |
+| `Deformazioni_quadrato_2D.m` | Compares infinitesimal and finite deformation of a square and evaluates Green–Lagrange strain, fibre strains, rigid-body rotation, axial deformation, and pure shear. |
 | `Deformazione_immagine_2D.m` | Applies the two kinematic descriptions to a user-supplied colour image using inverse coordinate mapping and bilinear interpolation. |
 | `Deformazione_cubo_3D.m` | Extends the comparison to a cube and reports the difference between finite and infinitesimal strain measures. |
-| `Deformazione_funzione_posizione.m` | Applies a position-dependent finite transformation to an assembly of four cubes. |
-| `Effetto_Poisson.m` | Illustrates axial extension and lateral contraction of a four-cube wooden assembly under a prescribed static force. |
+| `Deformazione_funzione_posizione.m` | Compares the mapped vertices of four cubes with the continuous map in the xy plane. |
+| `Effetto_Poisson.m` | Shows axial shortening and lateral expansion of an ideal isotropic solid under uniform compression. |
+| `mappaPosizioneDeForm.m` | Evaluates the continuous map, its gradient and the local Jacobian determinant. |
+| `confrontoCubiDeForm.m` | Draws the initial and mapped geometry with a companion section or projection. |
 | `Deformazione_letteraM_3D.m` | Compares the reference, infinitesimally deformed, and finitely deformed configurations of an extruded letter **M**. |
-| `Animazione_letteraM.m` | Animates the transition between user-defined initial and final deformation parameters for the letter **M**. |
+| `Animazione_letteraM.m` | Plays the deformation of the letter **M** and optionally writes a new MP4 file. |
+| `datiMDeForm.m` | Defines the shared geometry, connectivity and final parameters. |
+| `cinematicaMDeForm.m` | Evaluates both finite models and the common linear comparison. |
+| `scenaMDeForm.m` | Draws all three configurations on a single MATLAB grid with a fixed orthographic view. |
+| `pannelloDeForm.m` | Arranges the input values and legend alongside the plotted configurations. |
+| `scalaFibreDeForm.m` | Sets the colour scale for the engineering strains of the six fibres. |
+| `statoMappaDeForm.m` | Checks the determinants, numerical invertibility and orientation of the two maps and tests the symmetric factor for positive definiteness. |
 | `Funzione_DeForm.m` | Provides the interactive DeForm interface, with sliders controlling three rotations, three angular shears, and three normal-deformation parameters. |
+
+## Four-cube examples
+
+The position-dependent map uses normal parameters 0.2 and −0.1, with shear parameter 0.15. Its gradient includes the spatial derivatives of the mapping coefficients. The 3D panel connects the mapped nodes, while the planar projection samples the continuous field.
+
+The uniaxial example uses a Young's modulus of 1 GPa, a Poisson ratio of 0.35 and a force of −1 MN distributed over 4 m². The factor of 1,000 applies only to displacements in the drawing. The physical shortening of a 1 m specimen is 0.25 mm. Keep the helper functions in the same folder as the scripts.
 
 ## Software requirements
 
-- MATLAB R2016b or later is recommended because some scripts contain local functions;
-- Image Processing Toolbox is required for the image-visualization operations in `Deformazione_immagine_2D.m`;
-- a user-supplied RGB image is required to run the image-deformation example.
+- Tested in MATLAB R2024b Update 6 on Windows.
+- The image example uses Image Processing Toolbox. Choose an RGB image when prompted.
+- The animation uses MATLAB graphics. Export requires the MPEG-4 profile of `VideoWriter`. The video test uses `VideoReader`.
 
-The remaining demonstrations use standard MATLAB numerical, graphics, and user-interface functions.
+## Examples
 
-## Usage
-
-Clone or download the repository:
-
-```bash
-git clone https://github.com/chasemaneuver/deform.git
-cd deform
-```
-
-Open the repository folder in MATLAB and launch the interactive application with:
-
-```matlab
-Funzione_DeForm
-```
-
-The remaining examples can be run individually from the MATLAB Editor or Command Window:
+Run any of these commands from the repository root.
 
 ```matlab
 Deformazioni_quadrato_2D
@@ -121,19 +114,32 @@ Deformazione_letteraM_3D
 Animazione_letteraM
 ```
 
-When `Deformazione_immagine_2D` is started, a file-selection window asks the user to choose the image to be deformed. The original input image is not distributed in this repository; users are responsible for ensuring that any selected image is used under appropriate licensing terms.
+The square, cube and image scripts start with the large inputs. Select one input block at a time to try other cases. The image example uses a different set of large inputs, with both maps preserving orientation.
 
-Before running a script, review the input section near the beginning of the file and select or modify the desired rotation, shear, strain, material, or loading parameters. Angles are expressed in radians unless otherwise stated. For meaningful comparison, use the infinitesimal formulation only when displacement gradients and rotations remain sufficiently small.
+`Deformazione_letteraM_3D` starts with the small inputs. To try the large case, set `casoGrande = true` in the input section of the script. Angles are in radians.
 
 ## Supplementary animation
 
-An embedded preview of the letter-**M** deformation animation is available in [`Video_animazione_lettera_M.md`](Video_animazione_lettera_M.md). The corresponding numerical sequence is generated by `Animazione_letteraM.m`.
+Run `Animazione_letteraM` to play the sequence or `Animazione_letteraM('new-movie.mp4')` to export to a new file. The function refuses to overwrite an existing file.
+
+The app starts with exponential stretches and ordered simple shears. The movie uses the symmetric factor `I + epsilon` followed by the same rotation `Rz Ry Rx`. Both draw the linear comparison `I + epsilon + w`. A simple shear also has a skew part, so the two finite models generally have different first-order expansions in the presence of shear.
+
+## Tests
+
+In a fresh MATLAB session, open the repository root. Some demonstration scripts close figures. Run the full suite with
+
+```matlab
+addpath('tests')
+runDeFormTests
+```
+
+For the numerical checks alone, run `verificaNumeri` after adding the tests folder. The suite reads reference CSVs from [tests/fixtures](tests/fixtures) and generates its own RGB input. It runs without a local copy of the paper. The full suite also launches the six examples, exercises the app, checks the 199 animation states and decodes all 275 frames in [the supplied MP4](media/DeForm-M.mp4).
 
 ## Citation
 
-If you use the codes, figures, or results contained in this repository, please cite the associated paper after publication:
+M. Vrapi, *From Deformation Theory to Interactive Visualization: Development of an Application for Engineering Education*, Zenodo, 2026. [DOI 10.5281/zenodo.22968007](https://doi.org/10.5281/zenodo.22968007).
 
-> M. Vrapi, "From Deformation Theory to Interactive Visualization: Development of an Application for Engineering Education," Zenodo, 2026. doi: `https://doi.org/10.5281/zenodo.22968007`.
+The DOI above identifies the archived paper. This repository contains subsequent code revisions. For reproducibility, include the Git commit used in your calculations.
 
 ## License
 

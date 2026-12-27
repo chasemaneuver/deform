@@ -95,9 +95,9 @@ epsilon = [epsilon_xx,    gamma/2;
            gamma/2,       epsilon_yy];
 
 % Step 2: Costruzione di w (Tensore delle Piccole Rotazioni)
-% Tensore antisimmetrico che rappresenta la piccola rotazione
-w = [  0,        -theta/2;
-       theta/2,    0      ];
+% theta e' l'angolo fisico in radianti. Il fattore 1/2 compare in w = (H - H.')/2.
+w = [0,     -theta;
+     theta,  0];
 
 % Step 3: Calcolo di H (Tensore del Gradiente di Spostamento)
 H = epsilon + w;
@@ -124,16 +124,15 @@ x_small = X + u_small;
 % Step 7a: Costruzione della Matrice di Rotazione R
 R = [cos(theta), -sin(theta); sin(theta), cos(theta)];
 
-% Step 7b: Costruzione del Tensore di Allungamento Destro U
-% Includiamo le deformazioni normali e il scorrimento angolare in U
+% Step 7b: A coincide con lo stretch destro solo se definita positiva.
 epsilon_large = [epsilon_xx,    gamma/2;
                  gamma/2,       epsilon_yy];
 
-% U deve essere simmetrico e definito positivo
-U = eye(2) + epsilon_large;
+A = eye(2) + epsilon_large;
 
 % Step 7c: Calcolo del Gradiente di Deformazione F
-F = R * U;
+F = R * A;
+stato = statoMappaDeForm(F,A,H);
 
 % Step 8: Calcolo delle nuove posizioni utilizzando F
 x_large = zeros(size(X));
@@ -228,8 +227,11 @@ disp('--------------- Dati per grandi deformazioni ---------------');
 disp('Matrice delle Rotazioni R:');
 disp(R);
 
-disp('Tensore di Allungamento Destro U:');
-disp(U);
+disp('Fattore simmetrico A');
+disp(A);
+disp(stato.descrizioneA);
+disp(stato.finita.testo);
+disp(stato.lineare.testo);
 
 disp('Gradiente di Deformazione F:');
 disp(F);
@@ -237,9 +239,9 @@ disp(F);
 disp('Tensore di Green-Lagrange E:');
 disp(E);
 
-disp('--------------- Errore e misure di deformazione ---------------');
+disp('--------------- Confronto delle misure di deformazione ---------------');
 
-disp('Differenza tra E ed epsilon (Errore):');
+disp('Differenza E - epsilon di ingresso (epsilon^2/2)');
 disp(difference);
 
 disp('--------------- Deformazioni per le fibre ---------------');
@@ -270,7 +272,7 @@ disp(x_large);
 
 %% Sezione 5: Plot delle Configurazioni Originale e Deformate
 
-figure;
+figure('Color','white','Position',[80 65 840 640]);
 
 % Plot della Configurazione Originale (Linea Blu)
 plot(X(1, :), X(2, :), 'b-', 'LineWidth', 2); hold on;
@@ -287,10 +289,10 @@ plot(x_large(1, :), x_large(2, :), 'gs', 'MarkerSize', 6, 'MarkerFaceColor', 'g'
 plot(x_small(1, :), x_small(2, :), 'r^', 'MarkerSize', 6, 'MarkerFaceColor', 'r');
 
 % Legenda
-legend('Configurazione Originale', 'Deformazione Grande (F)', 'Deformazione Piccola (\epsilon e w)', 'Location', 'bestoutside');
+lg = legend('Originale','Finita (F)','Linearizzata (I+H)');
 xlabel('X');
 ylabel('Y');
-title('Deformazione di un Quadrato con Rotazione, Scorrimento Angolare e Allungamenti');
+title({'Quadrato | confronto delle mappe'; stato.finita.testo; stato.lineare.testo},'FontSize',10);
 
 % Impostazione degli assi
 x_min = min([X(1,:), x_large(1,:), x_small(1,:)]) - 0.5;
@@ -314,7 +316,7 @@ input_text = {
     sprintf('Scorrimento Angolare: \\gamma = %.4f', gamma);
     };
 
-annotation('textbox', [0.7, 0.1, 0.25, 0.2], 'String', input_text, 'FitBoxToText', 'on', 'BackgroundColor', 'white', 'EdgeColor', 'black', 'Interpreter', 'tex', 'FontSize', 10);
+pannelloDeForm(gca,lg,input_text);
 
 hold off;
 
@@ -322,14 +324,14 @@ hold off;
 %% Sezione 7: Visualizzazione delle Fibre Colorate in Base alla Deformazione
 
 % Visualizzazione delle fibre per grandi deformazioni
-figure;
+figure('Color','white','Position',[110 85 740 560]);
 hold on;
 
 % Definizione della colormap
 colormap jet;
 
 % Deformazione nominale per grandi deformazioni
-e_nominal_norm_large = (e_nominal_large - min(e_nominal_large)) / (max(e_nominal_large) - min(e_nominal_large));
+[e_nominal_norm_large, limiti_large] = scalaFibreDeForm(e_nominal_large);
 
 for i = 1:numFibers
     n1 = fibers(i,1);
@@ -342,21 +344,25 @@ end
 
 axis equal;
 grid on;
-title('Quadrato Deformato (Grandi Deformazioni) Colorato in Base alla Deformazione Nominale');
+title({'Fibre | mappa finita'; stato.finita.testo},'FontSize',10);
 xlabel('x');
 ylabel('y');
-clim([min(e_nominal_large), max(e_nominal_large)]);
+clim(limiti_large);
 colormap jet;
 cb = colorbar;
+if all(e_nominal_norm_large==0.5)
+    cb.Ticks = mean(e_nominal_large);
+    colormap(repmat(interp1(linspace(0,1,64),jet(64),0.5),64,1));
+end
 cb.Label.String = 'Deformazione Nominale';
 hold off;
 
 % Visualizzazione delle fibre per piccole deformazioni
-figure;
+figure('Color','white','Position',[140 105 740 560]);
 hold on;
 
 % Deformazione nominale per piccole deformazioni
-e_nominal_norm_small = (e_nominal_small - min(e_nominal_small)) / (max(e_nominal_small) - min(e_nominal_small));
+[e_nominal_norm_small, limiti_small] = scalaFibreDeForm(e_nominal_small);
 
 for i = 1:numFibers
     n1 = fibers(i,1);
@@ -369,11 +375,15 @@ end
 
 axis equal;
 grid on;
-title('Quadrato Deformato (Piccole Deformazioni) Colorato in Base alla Deformazione Nominale');
+title({'Fibre | mappa linearizzata'; stato.lineare.testo},'FontSize',10);
 xlabel('x');
 ylabel('y');
-clim([min(e_nominal_small), max(e_nominal_small)]);
+clim(limiti_small);
 colormap jet;
 cb = colorbar;
+if all(e_nominal_norm_small==0.5)
+    cb.Ticks = mean(e_nominal_small);
+    colormap(repmat(interp1(linspace(0,1,64),jet(64),0.5),64,1));
+end
 cb.Label.String = 'Deformazione Nominale';
 hold off;

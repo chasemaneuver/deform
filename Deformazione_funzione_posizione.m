@@ -1,98 +1,55 @@
-% Codice MATLAB per applicare una deformazione in funzione della posizione
-% a un cubo composto da quattro cubetti, utilizzando l'approccio delle grandi deformazioni
+% Campo non uniforme delle eq. 55-58, esteso ai punti interni.
+cube_size=1;
+num_cubes_per_side=2;
+[vertices,faces]=generateCubes(num_cubes_per_side,cube_size);
 
-% Pulizia dell'ambiente di lavoro e delle variabili
-clc; clear; 
-% -----------------------------
-% Definizione della geometria del cubo composto
-% -----------------------------
+% Estrai le coordinate dei nodi condivisi e applica il campo continuo.
+% Questi tre valori parametrizzano B(X), non le deformazioni principali.
+epsilon_xx_max = 0.2;
+epsilon_yy_max = -0.1;
+gamma_xy_max = 0.15;
+parametri=[epsilon_xx_max epsilon_yy_max gamma_xy_max];
+L=cube_size*num_cubes_per_side;
+[vertices_deformed,gradiente,J_campo]=mappaPosizioneDeForm(vertices,L,parametri);
 
-% Dimensioni del cubetto
-cube_size = 1;
-
-% Numero di cubetti per lato (2x2 per un totale di 4 cubetti)
-num_cubes_per_side = 2;
-
-% Generazione dei vertici e delle facce per l'intera struttura
-[vertices, faces] = generateCubes(num_cubes_per_side, cube_size);
-
-% -----------------------------
-% Definizione del Campo di Deformazione in Funzione della Posizione
-% -----------------------------
-
-% Estrai le coordinate X, Y, Z dei vertici
-X = vertices(:, 1);
-Y = vertices(:, 2);
-Z = vertices(:, 3);
-
-% Definizione del campo di deformazione
-% Deformazione che varia linearmente lungo l'asse X e Y
-
-% Parametri per controllare la variazione della deformazione
-epsilon_xx_max = 0.3;  % Deformazione massima lungo X
-epsilon_yy_max = -0.1; % Deformazione massima lungo Y
-gamma_xy_max = 0.2;   % Scorrimento massimo nel piano XY
-
-% Calcolo delle deformazioni in funzione della posizione
-epsilon_xx = epsilon_xx_max * (X / (num_cubes_per_side * cube_size));
-epsilon_yy = epsilon_yy_max * (Y / (num_cubes_per_side * cube_size));
-gamma_xy = gamma_xy_max * ((X + Y) / (2 * num_cubes_per_side * cube_size));
-
-% Calcolo degli stretch ratios per grandi deformazioni
-lambda_x = exp(epsilon_xx);
-lambda_y = exp(epsilon_yy);
-
-% Inizializzazione dei nuovi vertici deformati
-vertices_deformed = zeros(size(vertices));
-
-% Applicazione delle deformazioni ai vertici
-for i = 1:length(vertices)
-    % Costruzione del tensore di deformazione per il vertice i
-    % Poiché non vogliamo rotazioni, R = identità, quindi F = U
-    % Deformazione gradient F per il vertice i
-    F = [lambda_x(i), gamma_xy(i), 0;
-         0,           lambda_y(i), 0;
-         0,           0,           1];
-
-    % Calcolo della nuova posizione del vertice i
-    vertices_deformed(i, :) = (F * vertices(i, :)')';
-end
-
-% -----------------------------
 % Visualizzazione
+% L'intervallo in figura e' misurato sulla griglia. Il controllo continuo
+% delle due derivate diagonali avviene in mappaPosizioneDeForm.
+[xx,yy]=ndgrid(linspace(0,L,21));
+[~,~,J_griglia]=mappaPosizioneDeForm([xx(:) yy(:) zeros(numel(xx),1)],L,parametri);
+fprintf('Campo | a = %.5g | b = %.5g | gamma = %.5g | J campionato da %.10g a %.10g\n', ...
+    parametri,min(J_griglia),max(J_griglia));
+fprintf('Vertice finale [%.10g %.10g %.10g] m\n',vertices_deformed(end,:));
+indicatori={'Ascissa del vertice estremo',sprintf('%.6f m',vertices_deformed(end,1))
+    'Ordinata del vertice estremo',sprintf('%.6f m',vertices_deformed(end,2))
+    'Quota invariata',sprintf('%.3f m',vertices_deformed(end,3))};
+sottotitolo=sprintf('Quattro cubi   |   Parametri assegnati   a = %.3g,   b = %.3g,   g = %.3g   |   Lato nel piano = %.4g m', ...
+    parametri(1),parametri(2),parametri(3),L);
+diagnosi={'Geometria nodale';sprintf('J su %d punti da %.5f a %.5f',numel(J_griglia),min(J_griglia),max(J_griglia))};
+[ax,teal,gray]=confrontoCubiDeForm(vertices,faces,vertices_deformed, ...
+    'Campo di deformazione non uniforme',sottotitolo,'Mappa applicata',diagnosi,indicatori);
+
+% Il piano x-y mostra le curve della mappa, non solo le corde tra i nodi.
+s=linspace(0,L,151)';
+for k=0:num_cubes_per_side
+    t=k*cube_size*ones(size(s));
+    for coord={[s t],[t s]}
+        P=coord{1};
+        Q=mappaPosizioneDeForm([P zeros(size(s))],L,parametri);
+        plot(ax,P(:,1),P(:,2),'--','Color',gray,'LineWidth',1.25);
+        plot(ax,Q(:,1),Q(:,2),'Color',teal,'LineWidth',1.8);
+    end
+end
+base=vertices(:,3)==0;
+scatter(ax,vertices_deformed(base,1),vertices_deformed(base,2),38,teal, ...
+    'filled','MarkerEdgeColor','w');
+axis(ax,'equal'); grid(ax,'on');
+xlabel(ax,'x (m)'); ylabel(ax,'y (m)');
+title(ax,{'Proiezione x-y del campo continuo';'I punti indicano i nodi della base'},'FontSize',11,'Interpreter','none');
+hold(ax,'off');
+
 % -----------------------------
 
-% Creazione della figura
-figure('Color', 'white', 'Position', [100, 100, 800, 600]);
-
-% Creazione dell'asse per la visualizzazione
-axesAnim = axes('Units', 'normalized', 'Position', [0.05, 0.1, 0.9, 0.85]);
-cla(axesAnim);
-hold(axesAnim, 'on');
-
-% Visualizzazione della configurazione originale
-h1 = patch('Vertices', vertices, 'Faces', faces, 'FaceColor', 'blue', 'FaceAlpha', 0.2, 'EdgeColor', 'black', 'Parent', axesAnim);
-
-% Visualizzazione della configurazione deformata
-h2 = patch('Vertices', vertices_deformed, 'Faces', faces, 'FaceColor', 'red', 'FaceAlpha', 0.5, 'EdgeColor', 'black', 'Parent', axesAnim);
-
-legend([h1, h2], {'Configurazione Originale', 'Configurazione Deformata'}, 'Location', 'best');
-
-% Aggiornamento delle proprietà dell'asse
-axis(axesAnim, 'equal');
-grid(axesAnim, 'on');
-view(axesAnim, 30, 20);
-xlabel(axesAnim, 'X');
-ylabel(axesAnim, 'Y');
-zlabel(axesAnim, 'Z');
-xlim(axesAnim, [0, num_cubes_per_side * cube_size * 2]);
-ylim(axesAnim, [0, num_cubes_per_side * cube_size * 2]);
-zlim(axesAnim, [0, cube_size * 1.5]);
-title(axesAnim, 'Cubo Deformato con Deformazione in Funzione della Posizione (Grandi Deformazioni)');
-
-hold(axesAnim, 'off');
-
-% -----------------------------
 % Funzioni Ausiliarie
 % -----------------------------
 

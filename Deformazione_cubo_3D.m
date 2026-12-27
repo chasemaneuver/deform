@@ -62,9 +62,10 @@ omega_x = theta_x;
 omega_y = theta_y;
 omega_z = theta_z;
 
-w = [  0,         -omega_z/2,   omega_y/2;
-       omega_z/2,     0,        -omega_x/2;
-      -omega_y/2,  omega_x/2,      0     ];
+% Angoli fisici in radianti (eq. 51). Per ogni v, w*v = omega x v.
+w = [0,        -omega_z,  omega_y;
+     omega_z,   0,       -omega_x;
+    -omega_y,   omega_x,  0];
 
 % Step 3: Calcolo di H (Tensore del Gradiente di Spostamento)
 H = epsilon + w;
@@ -107,14 +108,12 @@ Rz = [cos(theta_z), -sin(theta_z), 0;
 % Rotazione totale
 R = Rz * Ry * Rx;
 
-% Step 7b: Costruzione del Tensore di Allungamento Destro U
-% Includo deformazioni normali e scorrimenti angolari in U
-
-% U deve essere simmetrico e definito positivo
-U = eye(3) + epsilon;
+% Step 7b: A coincide con lo stretch destro solo se definita positiva.
+A = eye(3) + epsilon;
 
 % Step 7c: Calcolo del Gradiente di Deformazione F
-F = R * U;
+F = R * A;
+stato = statoMappaDeForm(F,A,H);
 
 % Step 8: Calcolo delle nuove posizioni utilizzando F 
 x_large = zeros(size(X));
@@ -126,7 +125,7 @@ end
 u_large = x_large - X;
 
 
-%% Calcolo dell'errore E - epsilon
+%% Confronto tra E ed epsilon di ingresso
 
 % Step 10: Calcolo del Tensore di Deformazione di Green-Lagrange E
 I = eye(3);        % Matrice identità
@@ -154,8 +153,11 @@ disp('--------------- Dati per grandi deformazioni ---------------');
 disp('Matrice delle Rotazioni R:');
 disp(R);
 
-disp('Tensore di Allungamento Destro U:');
-disp(U);
+disp('Fattore simmetrico A');
+disp(A);
+disp(stato.descrizioneA);
+disp(stato.finita.testo);
+disp(stato.lineare.testo);
 
 disp('Gradiente di Deformazione F:');
 disp(F);
@@ -163,7 +165,7 @@ disp(F);
 disp('Tensore di Green-Lagrange E:');
 disp(E);
 
-disp('Differenza tra E ed epsilon (Errore):');
+disp('Differenza E - epsilon di ingresso (epsilon^2/2)');
 disp(difference);
 
 disp('--------------- Coordinate ---------------');
@@ -190,7 +192,7 @@ faces = [1 2 3 4;  % Faccia inferiore
          3 4 8 7;
          4 1 5 8];
 
-figure;
+figure('Color','white','Position',[80 65 840 640]);
 
 % Plot della Configurazione Originale (Cubo blu)
 patch('Vertices', X', 'Faces', faces, 'FaceColor', 'blue', 'FaceAlpha', 0.1, 'EdgeColor', 'blue', 'LineWidth', 2);
@@ -203,11 +205,11 @@ patch('Vertices', x_small', 'Faces', faces, 'FaceColor', 'red', 'FaceAlpha', 0.1
 patch('Vertices', x_large', 'Faces', faces, 'FaceColor', 'green', 'FaceAlpha', 0.1, 'EdgeColor', 'green', 'LineWidth', 1);
 
 % Legenda
-legend('Configurazione Originale', 'Piccole Deformazioni (\epsilon e w)', 'Grandi Deformazioni (F)', 'Location', 'bestoutside');
+lg = legend('Originale','Linearizzata (I+H)','Finita (F)');
 xlabel('X');
 ylabel('Y');
 zlabel('Z');
-title('Deformazione di un Cubo con Rotazioni, Scorrimenti Angolari e Allungamenti in 3D');
+title({'Cubo | confronto delle mappe'; stato.finita.testo; stato.lineare.testo},'FontSize',10);
 
 % Check dati visibili
 axis equal;
@@ -229,6 +231,6 @@ input_text = {
     sprintf('Scorrimenti Angolari: \\gamma_{xy} = %.4f, \\gamma_{xz} = %.4f, \\gamma_{yz} = %.4f', gamma_xy, gamma_xz, gamma_yz);
     };
 
-annotation('textbox', [0.7, 0.1, 0.25, 0.2], 'String', input_text, 'FitBoxToText', 'on', 'BackgroundColor', 'white', 'EdgeColor', 'black', 'Interpreter', 'tex', 'FontSize', 10);
+pannelloDeForm(gca,lg,input_text);
 
 hold off;

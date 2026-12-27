@@ -1,371 +1,111 @@
 function Funzione_DeForm
-% Codice MATLAB per animare la deformazione della lettera 'M' con controlli interattivi
-% Visualizza contemporaneamente la configurazione originale, le piccole deformazioni e le grandi deformazioni
-
-clc; close all;
-
-%% Definizione della Lettera 'M'
-
-% Spessore della lettera 'M' lungo l'asse z
-t = 0.2;
-
-% Definizione dei punti della lettera 'M' nel piano XY (z = 0)
-base_points = [
-    0, 0;
-    0, 1;
-    0.5, 0.5;
-    1, 1;
-    1, 0
-    ];
-
-% Numero di punti
-num_base_points = size(base_points, 1);
-
-% Creazione dei punti inferiori (z = 0)
-lower_points = [base_points, zeros(num_base_points, 1)];
-
-% Creazione dei punti superiori (z = t)
-upper_points = [base_points, t * ones(num_base_points, 1)];
-
-% Combinazione dei punti
-X = [lower_points; upper_points]';
-
-%% Creazione delle linee per la Lettera 'M'
-
-% Linee che connettono i punti per formare la lettera 'M'
-line_indices = [
-    % Lati inferiori
-    1, 2;
-    2, 3;
-    3, 4;
-    4, 5;
-    % Lati superiori (z = t)
-    6, 7;
-    7, 8;
-    8, 9;
-    9, 10;
-    % Collegamenti verticali tra punti inferiori e superiori
-    1, 6;
-    2, 7;
-    3, 8;
-    4, 9;
-    5, 10
-    ];
-
-%% Creazione della figura e dei controlli interattivi
-
-% Creazione della figura
-figure('Color', 'white', 'Position', [100, 100, 1000, 600]);
-
-% Assicurarsi che il renderer sia impostato correttamente
-set(gcf, 'Renderer', 'painters');
-
-% Creazione dell'asse per l'animazione
-axesAnim = axes('Units', 'normalized', 'Position', [0.05, 0.2, 0.6, 0.75]);
-
-% Impostazione delle proprietà dell'asse
-x_limits = [-1, 2];
-y_limits = [-1, 2];
-z_limits = [-1, 2];
-
-xlim(axesAnim, x_limits);
-ylim(axesAnim, y_limits);
-zlim(axesAnim, z_limits);
-axis(axesAnim, 'equal');
-grid(axesAnim, 'on');
-view(axesAnim, 30, 20);
-xlabel(axesAnim, 'X');
-ylabel(axesAnim, 'Y');
-zlabel(axesAnim, 'Z');
-title(axesAnim, 'Deformazione Interattiva della Lettera ''M'' in 3D');
-
-%% Inizializzazione dei Parametri di Deformazione
-
-% Valori iniziali
-theta_x = 0;
-theta_y = 0;
-theta_z = 0;
-
-gamma_xy = 0;
-gamma_xz = 0;
-gamma_yz = 0;
-
-epsilon_xx = 0;
-epsilon_yy = 0;
-epsilon_zz = 0;
-
-%% Creazione degli slider per i parametri di deformazione
-
-% Posizioni e dimensioni degli slider
-sliderWidth = 0.2;
-sliderHeight = 0.03;
-sliderX = 0.65;
-sliderYStart = 0.8;
-sliderYSpacing = 0.05;
-
-% Struttura per memorizzare i riferimenti alle caselle di testo dei valori
-valueTexts = struct();
-
-% Slider per theta_x
-slider_theta_x = uicontrol('Style', 'slider', 'Min', -pi, 'Max', pi, 'Value', theta_x, ...
-    'Units', 'normalized', 'Position', [sliderX, sliderYStart, sliderWidth, sliderHeight], ...
-    'Callback', @updatePlot);
-uicontrol('Style', 'text', 'Units', 'normalized', ...
-    'Position', [sliderX, sliderYStart + sliderHeight, sliderWidth, 0.02], ...
-    'String', '\theta_x', 'BackgroundColor', 'white');
-valueTexts.theta_x = uicontrol('Style', 'text', 'Units', 'normalized', ...
-    'Position', [sliderX + sliderWidth + 0.01, sliderYStart, 0.05, sliderHeight], ...
-    'String', num2str(theta_x, '%.2f'), 'BackgroundColor', 'white');
-
-% Slider per theta_y
-slider_theta_y = uicontrol('Style', 'slider', 'Min', -pi, 'Max', pi, 'Value', theta_y, ...
-    'Units', 'normalized', 'Position', [sliderX, sliderYStart - sliderYSpacing, sliderWidth, sliderHeight], ...
-    'Callback', @updatePlot);
-uicontrol('Style', 'text', 'Units', 'normalized', ...
-    'Position', [sliderX, sliderYStart - sliderYSpacing + sliderHeight, sliderWidth, 0.02], ...
-    'String', '\theta_y', 'BackgroundColor', 'white');
-valueTexts.theta_y = uicontrol('Style', 'text', 'Units', 'normalized', ...
-    'Position', [sliderX + sliderWidth + 0.01, sliderYStart - sliderYSpacing, 0.05, sliderHeight], ...
-    'String', num2str(theta_y, '%.2f'), 'BackgroundColor', 'white');
-
-% Slider per theta_z
-slider_theta_z = uicontrol('Style', 'slider', 'Min', -pi, 'Max', pi, 'Value', theta_z, ...
-    'Units', 'normalized', 'Position', [sliderX, sliderYStart - 2 * sliderYSpacing, sliderWidth, sliderHeight], ...
-    'Callback', @updatePlot);
-uicontrol('Style', 'text', 'Units', 'normalized', ...
-    'Position', [sliderX, sliderYStart - 2 * sliderYSpacing + sliderHeight, sliderWidth, 0.02], ...
-    'String', '\theta_z', 'BackgroundColor', 'white');
-valueTexts.theta_z = uicontrol('Style', 'text', 'Units', 'normalized', ...
-    'Position', [sliderX + sliderWidth + 0.01, sliderYStart - 2 * sliderYSpacing, 0.05, sliderHeight], ...
-    'String', num2str(theta_z, '%.2f'), 'BackgroundColor', 'white');
-
-% Slider per gamma_xy
-slider_gamma_xy = uicontrol('Style', 'slider', 'Min', -1, 'Max', 1, 'Value', gamma_xy, ...
-    'Units', 'normalized', 'Position', [sliderX, sliderYStart - 3 * sliderYSpacing, sliderWidth, sliderHeight], ...
-    'Callback', @updatePlot);
-uicontrol('Style', 'text', 'Units', 'normalized', ...
-    'Position', [sliderX, sliderYStart - 3 * sliderYSpacing + sliderHeight, sliderWidth, 0.02], ...
-    'String', '\gamma_{xy}', 'BackgroundColor', 'white');
-valueTexts.gamma_xy = uicontrol('Style', 'text', 'Units', 'normalized', ...
-    'Position', [sliderX + sliderWidth + 0.01, sliderYStart - 3 * sliderYSpacing, 0.05, sliderHeight], ...
-    'String', num2str(gamma_xy, '%.2f'), 'BackgroundColor', 'white');
-
-% Slider per gamma_xz
-slider_gamma_xz = uicontrol('Style', 'slider', 'Min', -1, 'Max', 1, 'Value', gamma_xz, ...
-    'Units', 'normalized', 'Position', [sliderX, sliderYStart - 4 * sliderYSpacing, sliderWidth, sliderHeight], ...
-    'Callback', @updatePlot);
-uicontrol('Style', 'text', 'Units', 'normalized', ...
-    'Position', [sliderX, sliderYStart - 4 * sliderYSpacing + sliderHeight, sliderWidth, 0.02], ...
-    'String', '\gamma_{xz}', 'BackgroundColor', 'white');
-valueTexts.gamma_xz = uicontrol('Style', 'text', 'Units', 'normalized', ...
-    'Position', [sliderX + sliderWidth + 0.01, sliderYStart - 4 * sliderYSpacing, 0.05, sliderHeight], ...
-    'String', num2str(gamma_xz, '%.2f'), 'BackgroundColor', 'white');
-
-% Slider per gamma_yz
-slider_gamma_yz = uicontrol('Style', 'slider', 'Min', -1, 'Max', 1, 'Value', gamma_yz, ...
-    'Units', 'normalized', 'Position', [sliderX, sliderYStart - 5 * sliderYSpacing, sliderWidth, sliderHeight], ...
-    'Callback', @updatePlot);
-uicontrol('Style', 'text', 'Units', 'normalized', ...
-    'Position', [sliderX, sliderYStart - 5 * sliderYSpacing + sliderHeight, sliderWidth, 0.02], ...
-    'String', '\gamma_{yz}', 'BackgroundColor', 'white');
-valueTexts.gamma_yz = uicontrol('Style', 'text', 'Units', 'normalized', ...
-    'Position', [sliderX + sliderWidth + 0.01, sliderYStart - 5 * sliderYSpacing, 0.05, sliderHeight], ...
-    'String', num2str(gamma_yz, '%.2f'), 'BackgroundColor', 'white');
-
-% Slider per epsilon_xx
-slider_epsilon_xx = uicontrol('Style', 'slider', 'Min', -1, 'Max', 1, 'Value', epsilon_xx, ...
-    'Units', 'normalized', 'Position', [sliderX, sliderYStart - 6 * sliderYSpacing, sliderWidth, sliderHeight], ...
-    'Callback', @updatePlot);
-uicontrol('Style', 'text', 'Units', 'normalized', ...
-    'Position', [sliderX, sliderYStart - 6 * sliderYSpacing + sliderHeight, sliderWidth, 0.02], ...
-    'String', '\epsilon_{xx}', 'BackgroundColor', 'white');
-valueTexts.epsilon_xx = uicontrol('Style', 'text', 'Units', 'normalized', ...
-    'Position', [sliderX + sliderWidth + 0.01, sliderYStart - 6 * sliderYSpacing, 0.05, sliderHeight], ...
-    'String', num2str(epsilon_xx, '%.2f'), 'BackgroundColor', 'white');
-
-% Slider per epsilon_yy
-slider_epsilon_yy = uicontrol('Style', 'slider', 'Min', -1, 'Max', 1, 'Value', epsilon_yy, ...
-    'Units', 'normalized', 'Position', [sliderX, sliderYStart - 7 * sliderYSpacing, sliderWidth, sliderHeight], ...
-    'Callback', @updatePlot);
-uicontrol('Style', 'text', 'Units', 'normalized', ...
-    'Position', [sliderX, sliderYStart - 7 * sliderYSpacing + sliderHeight, sliderWidth, 0.02], ...
-    'String', '\epsilon_{yy}', 'BackgroundColor', 'white');
-valueTexts.epsilon_yy = uicontrol('Style', 'text', 'Units', 'normalized', ...
-    'Position', [sliderX + sliderWidth + 0.01, sliderYStart - 7 * sliderYSpacing, 0.05, sliderHeight], ...
-    'String', num2str(epsilon_yy, '%.2f'), 'BackgroundColor', 'white');
-
-% Slider per epsilon_zz
-slider_epsilon_zz = uicontrol('Style', 'slider', 'Min', -1, 'Max', 1, 'Value', epsilon_zz, ...
-    'Units', 'normalized', 'Position', [sliderX, sliderYStart - 8 * sliderYSpacing, sliderWidth, sliderHeight], ...
-    'Callback', @updatePlot);
-uicontrol('Style', 'text', 'Units', 'normalized', ...
-    'Position', [sliderX, sliderYStart - 8 * sliderYSpacing + sliderHeight, sliderWidth, 0.02], ...
-    'String', '\epsilon_{zz}', 'BackgroundColor', 'white');
-valueTexts.epsilon_zz = uicontrol('Style', 'text', 'Units', 'normalized', ...
-    'Position', [sliderX + sliderWidth + 0.01, sliderYStart - 8 * sliderYSpacing, 0.05, sliderHeight], ...
-    'String', num2str(epsilon_zz, '%.2f'), 'BackgroundColor', 'white');
-
-%% Visualizzazione Iniziale
-
-% Chiamata iniziale alla funzione di aggiornamento
-updatePlot([], []);
-
-% Funzione di Aggiornamento del Plot
-
-function updatePlot(~, ~)
-    % Recupera i valori dagli slider
-    theta_x = get(slider_theta_x, 'Value');
-    theta_y = get(slider_theta_y, 'Value');
-    theta_z = get(slider_theta_z, 'Value');
-    
-    gamma_xy = get(slider_gamma_xy, 'Value');
-    gamma_xz = get(slider_gamma_xz, 'Value');
-    gamma_yz = get(slider_gamma_yz, 'Value');
-    
-    epsilon_xx = get(slider_epsilon_xx, 'Value');
-    epsilon_yy = get(slider_epsilon_yy, 'Value');
-    epsilon_zz = get(slider_epsilon_zz, 'Value');
-    
-    % Aggiorna le caselle di testo con i valori correnti
-    set(valueTexts.theta_x, 'String', num2str(theta_x, '%.2f'));
-    set(valueTexts.theta_y, 'String', num2str(theta_y, '%.2f'));
-    set(valueTexts.theta_z, 'String', num2str(theta_z, '%.2f'));
-    
-    set(valueTexts.gamma_xy, 'String', num2str(gamma_xy, '%.2f'));
-    set(valueTexts.gamma_xz, 'String', num2str(gamma_xz, '%.2f'));
-    set(valueTexts.gamma_yz, 'String', num2str(gamma_yz, '%.2f'));
-    
-    set(valueTexts.epsilon_xx, 'String', num2str(epsilon_xx, '%.2f'));
-    set(valueTexts.epsilon_yy, 'String', num2str(epsilon_yy, '%.2f'));
-    set(valueTexts.epsilon_zz, 'String', num2str(epsilon_zz, '%.2f'));
-    
-    % Calcolo delle Deformazioni
-    
-    % Step 1: Costruzione di epsilon (Tensore delle Piccole Deformazioni)
-    epsilon = [epsilon_xx,    gamma_xy/2,    gamma_xz/2;
-               gamma_xy/2,    epsilon_yy,    gamma_yz/2;
-               gamma_xz/2,    gamma_yz/2,    epsilon_zz];
-    
-    % Step 2: Costruzione di w (Tensore delle Piccole Rotazioni)
-    omega_x = theta_x;
-    omega_y = theta_y;
-    omega_z = theta_z;
-    
-    w = [  0,         -omega_z/2,   omega_y/2;
-           omega_z/2,     0,        -omega_x/2;
-          -omega_y/2,  omega_x/2,      0     ];
-    
-    % Step 3: Calcolo di H (Tensore del Gradiente di Spostamento)
-    H = epsilon + w;
-    
-    % Step 4: Calcolo degli Spostamenti utilizzando epsilon e w (Piccole Deformazioni)
-    u_small = zeros(size(X));
-    for i = 1:size(X, 2)
-        u_small(:, i) = H * X(:, i);
+% Confronto della M. Ogni finestra possiede i propri cursori e la propria vista.
+[X,edges,finale]=datiMDeForm;
+nero=[0 0 0]; teal=[0 .44 .42]; orange=[.78 .29 .07];
+paper=[.94 .96 .97];
+f=figure('Name','DeForm  |  Lettera M','NumberTitle','off','Color','white', ...
+    'Units','pixels','Position',[60 60 1050 640],'MenuBar','none','ToolBar','none');
+movegui(f,'center');
+% Stesso carattere degli assi MATLAB, limitato a questa finestra.
+set(f,'DefaultUicontrolFontName',get(groot,'DefaultAxesFontName'), ...
+    'DefaultUicontrolFontWeight','normal','DefaultUicontrolForegroundColor',nero);
+panel=uipanel(f,'Units','normalized','Position',[0 0 .315 1], ...
+    'BackgroundColor',paper,'BorderType','none');
+etichetta('DeForm',[.065 .90 .86 .075],19);
+etichetta('Modello finito',[.07 .845 .85 .04],11);
+modello=uicontrol(panel,'Style','popupmenu','Units','normalized', ...
+    'Position',[.065 .79 .87 .055],'BackgroundColor','white', ...
+    'String',{'App  |  Tagli semplici','Filmato  |  Fattore simmetrico'}, ...
+    'FontSize',10,'Tag','DeFormModello','Callback',@aggiorna);
+gruppi={'Rotazioni (rad)','Tagli (rad)','Componenti normali'};
+nomi={'x','y','z','xy','xz','yz','xx','yy','zz'};
+limiti=[pi pi pi ones(1,6)];
+s=gobjects(1,9); valori=gobjects(1,9);
+for j=1:9
+    g=floor((j-1)/3);
+    y=.695-.215*g-.05*mod(j-1,3);
+    if mod(j-1,3)==0
+        etichetta(gruppi{g+1},[.07 y+.052 .9 .04],11);
     end
-    
-    % Step 5: Calcolo delle Nuove Posizioni (Piccole Deformazioni)
-    x_small = X + u_small;
-    
-    % Grandi Deformazioni
-    
-    % Step 6a: Costruzione delle Matrici di Rotazione
-    % Rotazione attorno all'asse x
-    Rx = [1,          0,           0;
-          0, cos(theta_x), -sin(theta_x);
-          0, sin(theta_x),  cos(theta_x)];
-
-    % Rotazione attorno all'asse y
-    Ry = [cos(theta_y),  0, sin(theta_y);
-                   0,    1,          0;
-          -sin(theta_y), 0, cos(theta_y)];
-
-    % Rotazione attorno all'asse z
-    Rz = [cos(theta_z), -sin(theta_z), 0;
-          sin(theta_z),  cos(theta_z), 0;
-                   0,           0,     1];
-
-    % Rotazione totale
-    R = Rz * Ry * Rx;
-
-    % Step 6b: Calcolo degli stretch ratios per le deformazioni normali
-    lambda_x = exp(epsilon_xx);
-    lambda_y = exp(epsilon_yy);
-    lambda_z = exp(epsilon_zz);
-
-    % Costruzione del tensore U per le deformazioni normali
-    U_normal = diag([lambda_x, lambda_y, lambda_z]);
-
-    % Costruzione delle matrici di scorrimento per grandi deformazioni
-    Shear_xy = [1, tan(gamma_xy), 0;
-                0,          1,     0;
-                0,          0,     1];
-
-    Shear_xz = [1, 0, tan(gamma_xz);
-                0, 1,          0;
-                0, 0,          1];
-
-    Shear_yz = [1, 0,          0;
-                0, 1, tan(gamma_yz);
-                0, 0,          1];
-
-    % Costruzione del tensore U completo
-    U = U_normal * Shear_xy * Shear_xz * Shear_yz;
-
-    % Step 6c: Calcolo del Gradiente di Deformazione Totale F
-    F = R * U;
-
-    % Step 7: Calcolo delle Nuove Posizioni utilizzando F (Grandi Deformazioni)
-    x_large = zeros(size(X));
-    for i = 1:size(X, 2)
-        x_large(:, i) = F * X(:, i);
+    etichetta(nomi{j},[.07 y .12 .045],10);
+    s(j)=uicontrol(panel,'Style','slider','Units','normalized','Position',[.19 y+.009 .535 .035], ...
+        'Min',-limiti(j),'Max',limiti(j),'Value',0,'SliderStep',[.005 .05], ...
+        'Callback',@aggiorna,'Tag',['DeForm' num2str(j)]);
+    valori(j)=etichetta('0.00',[.73 y .19 .045],10);
+    valori(j).HorizontalAlignment='right';
+end
+pulsante('Finale del filmato','DeFormFilm',.54,.395,@carica);
+pulsante('Ripristina','DeFormReset',.065,.435,@azzera);
+ax=axes(f,'Units','normalized','Position',[.40 .17 .53 .64], ...
+    'FontSize',9,'XColor',nero,'YColor',nero,'ZColor',nero,'GridAlpha',.15);
+hold(ax,'on'); grid(ax,'on'); daspect(ax,[1 1 1]); view(ax,18,55);
+xlabel(ax,'x'); ylabel(ax,'y'); zlabel(ax,'z');
+colore=[.48 .55 .62;orange;teal]; stile={':','--','-'}; peso=[1.35 2 2.15];
+h=gobjects(13,3);
+for m=1:3
+    for i=1:13
+        k=edges(i,:);
+        h(i,m)=plot3(ax,X(1,k),X(2,k),X(3,k),stile{m}, ...
+            'LineWidth',peso(m),'Color',colore(m,:));
     end
+end
+lg=legend(ax,h(1,:),{'Riferimento','Linearizzata','Finita'}, ...
+    'Orientation','horizontal','Box','off','FontSize',10,'AutoUpdate','off');
+lg.Units='normalized'; lg.Position=[.39 .045 .54 .055];
+aggiorna([],[]);
 
-    % Visualizzazione della Configurazione Deformata
-    
-    cla(axesAnim);
-
-    % Plot della Configurazione Originale (Lettera 'M' Blu)
-    hold(axesAnim, 'on');
-    for i = 1:size(line_indices, 1)
-        idx = line_indices(i, :);
-        h_original = plot3(axesAnim, X(1, idx), X(2, idx), X(3, idx), 'b-', 'LineWidth', 1);
+    function t=etichetta(label,pos,sz)
+        t=uicontrol(panel,'Style','text','String',label,'Units','normalized', ...
+            'Position',pos,'HorizontalAlignment','left','FontSize',sz, ...
+            'BackgroundColor',paper);
     end
-
-    % Plot della Configurazione Deformata (Piccole Deformazioni - Verde)
-    for i = 1:size(line_indices, 1)
-        idx = line_indices(i, :);
-        h_small = plot3(axesAnim, x_small(1, idx), x_small(2, idx), x_small(3, idx), 'g--', 'LineWidth', 2);
+    function pulsante(label,tag,x,width,cb)
+        uicontrol(panel,'Style','pushbutton','String',label,'Units','normalized', ...
+            'Position',[x .055 width .065],'Tag',tag,'Callback',cb,'FontSize',9, ...
+            'BackgroundColor','white');
     end
-
-    % Plot della Configurazione Deformata (Grandi Deformazioni - Rosso)
-    for i = 1:size(line_indices, 1)
-        idx = line_indices(i, :);
-        h_large = plot3(axesAnim, x_large(1, idx), x_large(2, idx), x_large(3, idx), 'r-', 'LineWidth', 2);
+    function azzera(~,~)
+        modello.Value=1;
+        set(s,'Value',0);
+        view(ax,18,55);
+        aggiorna([],[]);
     end
-
-    legend(axesAnim, [h_original, h_small, h_large], {'Originale', 'Piccole Deformazioni', 'Grandi Deformazioni'}, 'Location', 'bestoutside');
-
-    % Aggiornamento delle proprietà dell'asse
-    xlim(axesAnim, x_limits);
-    ylim(axesAnim, y_limits);
-    zlim(axesAnim, z_limits);
-    axis(axesAnim, 'equal');
-    grid(axesAnim, 'on');
-    view(axesAnim, 30, 20);
-
-    % Visualizzazione dei parametri attuali
-    input_text = {
-        sprintf('\\theta_x = %.2f, \\theta_y = %.2f, \\theta_z = %.2f', theta_x, theta_y, theta_z);
-        sprintf('\\gamma_{xy} = %.2f, \\gamma_{xz} = %.2f, \\gamma_{yz} = %.2f', gamma_xy, gamma_xz, gamma_yz);
-        sprintf('\\epsilon_{xx} = %.2f, \\epsilon_{yy} = %.2f, \\epsilon_{zz} = %.2f', epsilon_xx, epsilon_yy, epsilon_zz);
-        };
-
-    % Posizione del testo
-    txt_position = [x_limits(1)+0.1, y_limits(2)-0.1, z_limits(2)-0.1];
-    text(axesAnim, txt_position(1), txt_position(2), txt_position(3), input_text, 'FontSize', 10, 'BackgroundColor', 'white');
-
-    hold(axesAnim, 'off');
-end  
-
-end  
+    function carica(~,~)
+        modello.Value=2;
+        for r=1:9, s(r).Value=finale(r); end
+        aggiorna([],[]);
+    end
+    function aggiorna(~,~)
+        v=cell2mat(get(s,'Value'))';
+        for r=1:9, valori(r).String=sprintf('%.3f',v(r)); end
+        if modello.Value==1
+            theta_x=v(1); theta_y=v(2); theta_z=v(3);
+            gamma_xy=v(4); gamma_xz=v(5); gamma_yz=v(6);
+            epsilon_xx=v(7); epsilon_yy=v(8); epsilon_zz=v(9);
+            % Step 1: Costruzione di epsilon
+            p=[theta_x theta_y theta_z gamma_xy gamma_xz gamma_yz epsilon_xx epsilon_yy epsilon_zz];
+            [x_small,x_large,F,R,H,w,epsilon,A,stato]=cinematicaMDeForm(X,p,'app');
+            % Visualizzazione della Configurazione Deformata
+        else
+            [x_small,x_large,~,~,~,~,~,~,stato]=cinematicaMDeForm(X,v,'film');
+        end
+        punti={X,x_small,x_large};
+        for gruppo=2:3
+            q=punti{gruppo};
+            for tratto=1:13
+                nodi=edges(tratto,:);
+                set(h(tratto,gruppo),'XData',q(1,nodi),'YData',q(2,nodi),'ZData',q(3,nodi));
+            end
+        end
+        Q=[punti{:}]; estremi=[min(Q,[],2),max(Q,[],2)];
+        bordo=.10*max(diff(estremi,1,2));
+        lim=estremi+[-bordo bordo];
+        set(ax,'XLim',lim(1,:),'YLim',lim(2,:),'ZLim',lim(3,:));
+        col=nero;
+        if ~strcmp(stato.finita.tipo,'positivo') || ~strcmp(stato.lineare.tipo,'positivo')
+            col=[.70 .16 .08];
+        end
+        title(ax,{stato.finita.testo;stato.lineare.testo},'Interpreter','none', ...
+            'FontWeight','normal','FontSize',10,'Color',col);
+    end
+end

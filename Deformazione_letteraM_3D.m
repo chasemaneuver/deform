@@ -5,49 +5,49 @@
 clear; clc;
 
 %% INPUT
-% Decommentare la sezione adatta 
+% false = Tabella VIII (Fig. 24a), true = Tabella IX (Fig. 24b).
+casoGrande = false;
 
 % -----------------------------
 % Parametri di Deformazione definiti (valori piccoli)
 % -----------------------------
 
-%{
-% Angoli di rotazione theta (in radianti)
-theta_x = 0.05;  % Rotazione attorno all'asse x (~2.86 gradi)
-theta_y = 0.03;  % Rotazione attorno all'asse y (~1.72 gradi)
-theta_z = 0.04;  % Rotazione attorno all'asse z (~2.29 gradi)
+if ~casoGrande
+    % Angoli di rotazione theta (in radianti)
+    theta_x = 0.05;  % Rotazione attorno all'asse x (~2.86 gradi)
+    theta_y = 0.03;  % Rotazione attorno all'asse y (~1.72 gradi)
+    theta_z = 0.04;  % Rotazione attorno all'asse z (~2.29 gradi)
 
-% Scorrimenti angolari gamma
-gamma_xy = 0.02;   % Scorrimento nel piano xy
-gamma_xz = -0.015; % Scorrimento nel piano xz
-gamma_yz = 0.01;   % Scorrimento nel piano yz
+    % Scorrimenti angolari gamma
+    gamma_xy = 0.02;   % Scorrimento nel piano xy
+    gamma_xz = -0.015; % Scorrimento nel piano xz
+    gamma_yz = 0.01;   % Scorrimento nel piano yz
 
-% Deformazioni normali (allungamenti/compressioni)
-epsilon_xx = 0.01;    % Piccolo allungamento lungo l'asse x (1%)
-epsilon_yy = -0.005;  % Piccola compressione lungo l'asse y (-0.5%)
-epsilon_zz = 0.02;    % Piccolo allungamento lungo l'asse z (2%)
-%}
+    % Deformazioni normali (allungamenti/compressioni)
+    epsilon_xx = 0.01;    % Piccolo allungamento lungo l'asse x (1%)
+    epsilon_yy = -0.005;  % Piccola compressione lungo l'asse y (-0.5%)
+    epsilon_zz = 0.02;    % Piccolo allungamento lungo l'asse z (2%)
+else
 
-% -----------------------------
-% Parametri di Deformazione definiti (valori grandi)
-% -----------------------------
+    % -----------------------------
+    % Parametri di Deformazione definiti (valori grandi)
+    % -----------------------------
 
-%{
-% Angolo di rotazione theta (in radianti)
-theta_x = pi/6;  % Rotazione attorno all'asse x (~2.86 gradi)
-theta_y = pi/4;  % Rotazione attorno all'asse y (~1.72 gradi)
-theta_z = pi/8;  % Rotazione attorno all'asse z (~2.29 gradi)
+    % Angolo di rotazione theta (in radianti)
+    theta_x = pi/6;  % Rotazione attorno all'asse x (30 gradi)
+    theta_y = pi/4;  % Rotazione attorno all'asse y (45 gradi)
+    theta_z = pi/8;  % Rotazione attorno all'asse z (22.5 gradi)
 
-% Scorrimento angolare gamma
-gamma_xy = 2;   % Scorrimento nel piano xy
-gamma_xz = 1.5; % Scorrimento nel piano xz
-gamma_yz = 2.3;   % Scorrimento nel piano yz
+    % Scorrimento angolare gamma
+    gamma_xy = 2;   % Scorrimento nel piano xy
+    gamma_xz = 1.5; % Scorrimento nel piano xz
+    gamma_yz = 2.3;   % Scorrimento nel piano yz
 
-% Deformazioni normali (allungamenti/compressioni)
-epsilon_xx = 0.3;    % Grande allungamento lungo l'asse x (30%)
-epsilon_yy = -0.2;  % Grande compressione lungo l'asse y (20%)
-epsilon_zz = 0.15;    % Grande allungamento lungo l'asse z (15%)
-%}
+    % Deformazioni normali (allungamenti/compressioni)
+    epsilon_xx = 0.3;    % Grande allungamento lungo l'asse x (30%)
+    epsilon_yy = -0.2;  % Grande compressione lungo l'asse y (20%)
+    epsilon_zz = 0.15;    % Grande allungamento lungo l'asse z (15%)
+end
 
 %% Sezione 1: Definizione della Lettera 'M'
 
@@ -113,9 +113,10 @@ omega_x = theta_x;
 omega_y = theta_y;
 omega_z = theta_z;
 
-w = [  0,         -omega_z/2,   omega_y/2;
-       omega_z/2,     0,        -omega_x/2;
-      -omega_y/2,  omega_x/2,      0     ];
+% Angoli fisici in radianti (eq. 51). Per ogni v, w*v = omega x v.
+w = [0,        -omega_z,  omega_y;
+     omega_z,   0,       -omega_x;
+    -omega_y,   omega_x,  0];
 
 % Step 3: Calcolo di H (Tensore del Gradiente di Spostamento)
 H = epsilon + w;
@@ -152,11 +153,12 @@ Rz = [cos(theta_z), -sin(theta_z), 0;
 % Rotazione totale
 R = Rz * Ry * Rx;
 
-% Step 6b: Costruzione del Tensore di Allungamento Destro U
-U = eye(3) + epsilon;
+% Step 6b: fattore simmetrico assegnato
+A = eye(3) + epsilon;
 
 % Step 6c: Calcolo del Gradiente di Deformazione Totale F
-F = R * U;
+F = R * A;
+stato = statoMappaDeForm(F,A,H);
 
 % Step 7: Calcolo delle Nuove Posizioni utilizzando F (Grandi Deformazioni)
 x_large = zeros(size(X));
@@ -166,8 +168,12 @@ end
 
 %% Step 8: Visualizzazione delle Configurazioni Originale e Deformate
 
+disp(stato.finita.testo);
+disp(stato.lineare.testo);
+disp(stato.descrizioneA);
+
 % Creazione di una nuova figura
-figure;
+figure('Color','white','Position',[80 65 840 640]);
 
 % Inizializzazione degli handle per la legenda
 h_original = [];
@@ -202,13 +208,13 @@ for i = 1:size(lines, 1)
 end
 
 % Aggiunta di Legenda utilizzando gli handle salvati
-legend([h_original, h_small, h_large], {'Configurazione Originale', 'Piccole Deformazioni (\epsilon e w)', 'Grandi Deformazioni (F)'}, 'Location', 'bestoutside');
+lg = legend([h_original,h_small,h_large],{'Originale','Linearizzata (I+H)','Finita (F)'});
 
 % Etichette e Titolo
 xlabel('X');
 ylabel('Y');
 zlabel('Z');
-title('Deformazione della Lettera ''M'' con Rotazioni, Scorrimenti Angolari e Allungamenti in 3D');
+title({'Lettera M | confronto delle mappe'; stato.finita.testo; stato.lineare.testo},'FontSize',10);
 
 % Assicurarsi che tutti i dati siano visibili
 axis equal;
@@ -227,5 +233,5 @@ input_text = {
     };
 
 % Posizionamento del testo nel grafico
-annotation('textbox', [0.7, 0.1, 0.25, 0.2], 'String', input_text, 'FitBoxToText', 'on', 'BackgroundColor', 'white', 'EdgeColor', 'black', 'Interpreter', 'tex', 'FontSize', 10);
+pannelloDeForm(gca,lg,input_text);
 hold off;

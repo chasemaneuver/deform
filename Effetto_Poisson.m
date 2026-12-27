@@ -1,91 +1,76 @@
-% Codice MATLAB per visualizzare l'effetto di Poisson su un complesso di 4 cubi in legno 
+% Solido didattico isotropo, elastico lineare. Equazioni 59 e 60.
+% Compressione uniforme lungo z con superfici laterali libere.
+cube_size=1;                       % m
+num_cubes_per_side=2;
+[vertices,faces]=generateCubes(num_cubes_per_side,cube_size);
 
-clc; clear; close all;
+%% Definizione delle Proprietà del Materiale e del Carico
+E = 1e9;                            % Pa
+nu = 0.35;
+F = -1e6;                           % Forza assiale in N, compressione negativa
+amplification = 1000;               % Solo per il grafico
 
-%% Definizione della Geometria del Cubo Composto
+validateattributes(E,{'numeric'},{'scalar','real','finite'});
+validateattributes(nu,{'numeric'},{'scalar','real','finite'});
+validateattributes(F,{'numeric'},{'scalar','real','finite'});
+validateattributes(amplification,{'numeric'},{'scalar','real','finite'});
+if E<=0 || nu<=-1 || nu>=0.5
+    error('DeForm:Materiale','Per il materiale isotropo servono E > 0 e -1 < nu < 0.5.');
+end
+L=cube_size*num_cubes_per_side;
+A=L^2;
+sigma_z=F/A;
+epsilon_z=sigma_z/E;
+epsilon_x=-nu*epsilon_z;
+epsilon_y=epsilon_x;
+epsilon=diag([epsilon_x epsilon_y epsilon_z]);
 
-% Dimensioni del cubetto
-cube_size = 1;
+% Spostamenti e posizioni fisiche indipendenti dall'ingrandimento.
+if any(1+diag(epsilon)<=0) || any(~isfinite(diag(epsilon)))
+    error('DeForm:CollassoMateriale','La legge lineare produce una lunghezza fisica non positiva o non finita.');
+end
+u=vertices*epsilon';
+vertices_deformed=vertices+u;
+J_materiale=det(eye(3)+epsilon);
 
-% Numero di cubetti per lato (2x2 per un totale di 4 cubetti)
-num_cubes_per_side = 2;
-
-% Generazione dei vertici e delle facce per l'intera struttura
-[vertices, faces] = generateCubes(num_cubes_per_side, cube_size);
-
-%% Definizione delle Proprietà del Materiale per il Legno
-
-E = 10e9;    % Modulo di Young in Pa
-nu = 0.35;   % Coefficiente di Poisson
-
-%% Definizione della Forza Applicata
-
-F = -1e6;    % Forza in Newton (1 MN)
-
-%% Calcolo delle Sollecitazioni e Deformazioni
-
-% Calcolo dell'area trasversale
-L = cube_size * num_cubes_per_side;  % Lunghezza totale del cubo
-A = L^2;                             % Area trasversale
-
-% Calcolo dello stress
-sigma_z = F / A;   % Stress in Pa
-
-% Calcolo della deformazione assiale
-epsilon_z = sigma_z / E;
-
-% Calcolo delle deformazioni laterali (Effetto Poisson)
-epsilon_x = -nu * epsilon_z;
-epsilon_y = -nu * epsilon_z;
-
-% Tensore delle deformazioni (epsilon)
-epsilon = [epsilon_x, 0,          0;
-           0,          epsilon_y, 0;
-           0,          0,          epsilon_z];
-
-%% Applicazione delle Deformazioni ai Vertici
-
-% Calcolo degli spostamenti per tutti i vertici
-u = (epsilon * vertices')';
-
-% Fattore di amplificazione per la visualizzazione
-amplification = 1e5;
-
-% Calcolo dei nuovi vertici deformati amplificati
-vertices_deformed_amplified = vertices + amplification * u;
+% Ogni lunghezza disegnata deve essere positiva, anche in trazione.
+contrazioni=diag(epsilon);
+contrazioni=contrazioni(contrazioni<0);
+limite_scala=min([Inf;-1./contrazioni]);
+rapporti=1+amplification*diag(epsilon);
+if amplification<=0 || amplification>=limite_scala || any(rapporti<=0) || any(~isfinite(rapporti))
+    error('DeForm:Amplificazione', ...
+        'Scala grafica non valida. Usare un fattore positivo strettamente inferiore a %.12g.',limite_scala);
+end
+vertices_deformed_amplified=vertices+amplification*u;
+J_grafico=prod(rapporti);
 
 %% Visualizzazione
-
-figure('Color', 'white', 'Position', [100, 100, 800, 600]);
-
-% Creazione dell'asse per la visualizzazione
-axesAnim = axes('Units', 'normalized', 'Position', [0.05, 0.1, 0.9, 0.85]);
-cla(axesAnim);
-hold(axesAnim, 'on');
-
-% Visualizzazione della configurazione originale
-h1 = patch('Vertices', vertices, 'Faces', faces, 'FaceColor', 'blue', 'FaceAlpha', 0.2, ...
-          'EdgeColor', 'black', 'Parent', axesAnim);
-
-% Visualizzazione della configurazione deformata amplificata
-h2 = patch('Vertices', vertices_deformed_amplified, 'Faces', faces, 'FaceColor', 'red', ...
-          'FaceAlpha', 0.5, 'EdgeColor', 'black', 'Parent', axesAnim);
-
-legend([h1, h2], {'Configurazione Originale', 'Configurazione Deformata'}, 'Location', 'best');
-
-% Aggiornamento delle proprietà dell'asse
-axis(axesAnim, 'equal');
-grid(axesAnim, 'on');
-view(axesAnim, 30, 20);
-xlabel(axesAnim, 'X');
-ylabel(axesAnim, 'Y');
-zlabel(axesAnim, 'Z');
-xlim(axesAnim, [0, L * 1.1]);
-ylim(axesAnim, [0, L * 1.1]);
-zlim(axesAnim, [0, L * 1.1]);
-title(axesAnim, 'Deformazione del Cubo di Legno Sotto Azione di Forza Comprimente (Amplificata)');
-
-hold(axesAnim, 'off');
+fprintf('E = %.6g Pa | sigma_z = %.9g Pa | deformazioni [%.9g %.9g %.9g]\n', ...
+    E,sigma_z,epsilon_x,epsilon_y,epsilon_z);
+fprintf('J materiale = %.12g | J grafico = %.12g | fattore %.8g | limite %.8g\n', ...
+    J_materiale,J_grafico,amplification,limite_scala);
+indicatori={'Spostamento verticale reale',sprintf('%+.3f mm',1e3*cube_size*epsilon_z)
+    'Variazione reale del lato',sprintf('%+.3f mm',1e3*L*epsilon_x)
+    'Tensione assiale',sprintf('%.3f MPa',sigma_z/1e6)};
+sottotitolo=sprintf('Solido isotropo   |   E = %.4g GPa   |   Poisson = %.3g   |   Forza assiale = %.4g MN   |   Area = %.4g m²', ...
+    E/1e9,nu,F/1e6,A);
+diagnosi={sprintf('Spostamenti amplificati ×%g',amplification); ...
+    sprintf('J materiale = %.8f   |   J grafico = %.6f',J_materiale,J_grafico)};
+[ax,teal,gray]=confrontoCubiDeForm(vertices,faces,vertices_deformed_amplified, ...
+    'Effetto di Poisson',sottotitolo,'Vista amplificata',diagnosi,indicatori);
+% Sezione x-z. Le due sagome condividono la stessa origine.
+w=L*rapporti(1); h=cube_size*rapporti(3);
+plot(ax,[0 L L 0 0],[0 0 cube_size cube_size 0],'--','Color',gray,'LineWidth',1.7);
+plot(ax,[L/2 L/2],[0 cube_size],'--','Color',gray,'LineWidth',1.1);
+patch(ax,[0 w w 0],[0 0 h h],teal,'FaceAlpha',.13,'EdgeColor',teal,'LineWidth',2);
+plot(ax,[w/2 w/2],[0 h],'Color',teal,'LineWidth',1.4);
+axis(ax,'equal'); grid(ax,'on');
+xlim(ax,[-.06 1.06]*max(L,w)); ylim(ax,[-.10 1.22]*max(cube_size,h));
+xlabel(ax,'x (m)'); ylabel(ax,'z (m)');
+title(ax,{'Sezione x-z della vista amplificata'; ...
+    sprintf('Altezza fisica = %.6f m',cube_size*(1+epsilon_z))},'FontSize',11,'Interpreter','none');
+hold(ax,'off');
 
 %% Funzioni Ausiliarie
 
