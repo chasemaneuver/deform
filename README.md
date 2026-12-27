@@ -7,6 +7,14 @@
 
 **DeForm** is a MATLAB application for comparing linearised and finite deformation. Change the rotation, shear and normal inputs of a three-dimensional letter **M** and watch how its edges and volume change.
 
+## Application preview
+
+![DeForm application interface with interactive deformation and rotation controls](media/app-figura25.png)
+
+*DeForm interface: interactive rotation, shear and normal-deformation controls, with a comparison of the reference, linearised and finite configurations and determinant-based orientation checks.*
+
+## Animation preview
+
 [![The reference M in blue, the linearised map in dashed green and the finite map in red](media/DeForm-M.gif)](Video_animazione_lettera_M.md)
 
 [Download the full MP4](https://github.com/chasemaneuver/deform/raw/main/media/DeForm-M.mp4) · [Animation and model details](Video_animazione_lettera_M.md) · [Run the tests](#tests)
