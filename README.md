@@ -33,7 +33,7 @@ Choose **Finale del filmato** to reproduce the last frame using the same paramet
 
 ## Project scope
 
-Michelle Vrapi developed DeForm as an individual academic project in Aerospace Engineering at Politecnico di Milano. The accompanying paper discusses structural mechanics through the SpaceX CRS-7 accident. The MATLAB examples illustrate general kinematics and the limits of linearisation. They do not reconstruct the accident or establish its cause.
+I developed DeForm as an individual academic project in Aerospace Engineering at Politecnico di Milano. The accompanying paper discusses structural mechanics through the SpaceX CRS-7 accident, the MATLAB examples illustrate general kinematics and the limits of linearisation.
 
 Start with the square to compare nominal strains along six fibres. The image example applies the same two mapping methods to a colour image. The cube and the extruded **M** extend the comparison to three dimensions. Two further examples use four cubes to explore a spatially varying deformation and the Poisson effect under compression.
 
@@ -73,7 +73,7 @@ The scripts are educational examples. A structural design assessment would also 
 
 ## Repository structure
 
-The sixteen MATLAB source files are in the repository root. The [media](media) directory contains the MP4 and its animated preview. The [tests](tests) directory contains the test suite and reference data.
+The sixteen MATLAB source files are in the repository root. The [media](media) directory contains the MP4, its animated preview and the app preview. The [tests](tests) directory contains the test suite and reference data.
 
 ## MATLAB files
 
@@ -128,7 +128,7 @@ The square, cube and image scripts start with the large inputs. Select one input
 
 ## Supplementary animation
 
-Run `Animazione_letteraM` to play the sequence or `Animazione_letteraM('new-movie.mp4')` to export to a new file. The function refuses to overwrite an existing file.
+Run `Animazione_letteraM` to play the sequence or `Animazione_letteraM('new-movie.mp4')` to export to a new file.
 
 The app starts with exponential stretches and ordered simple shears. The movie uses the symmetric factor `I + epsilon` followed by the same rotation `Rz Ry Rx`. Both draw the linear comparison `I + epsilon + w`. A simple shear also has a skew part, so the two finite models generally have different first-order expansions in the presence of shear.
 
@@ -145,7 +145,7 @@ For the numerical checks alone, run `verificaNumeri` after adding the tests fold
 
 ## Citation
 
-M. Vrapi, *From Deformation Theory to Interactive Visualization: Development of an Application for Engineering Education*, Zenodo, 2026. [DOI 10.5281/zenodo.22968007](https://doi.org/10.5281/zenodo.22968007).
+M. Vrapi, *From Deformation Theory to Interactive Visualization: Development of an Application for Engineering Education*, Zenodo, 2026. [DOI 10.5281/zenodo.25696417](https://doi.org/10.5281/zenodo.25696417).
 
 The DOI above identifies the archived paper. This repository contains subsequent code revisions. For reproducibility, include the Git commit used in your calculations.
 
