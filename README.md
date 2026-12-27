@@ -9,13 +9,14 @@
 
 **DeForm** is a MATLAB application for comparing linearised and finite deformation. Change the rotation, shear and normal inputs of a three-dimensional letter **M** and watch how its edges and volume change.
 
-## Application preview
+## Previews
+### Application preview
 
 ![DeForm application interface with interactive deformation and rotation controls](media/app-figura25.png)
 
 *DeForm interface: interactive rotation, shear and normal-deformation controls, with a comparison of the reference, linearised and finite configurations and determinant-based orientation checks.*
 
-## Animation preview
+### Animation preview
 
 [![The reference M in blue, the linearised map in dashed green and the finite map in red](media/DeForm-M.gif)](Video_animazione_lettera_M.md)
 
@@ -33,13 +34,17 @@ Try rotating the M about the z-axis with all other sliders at zero. The finite r
 
 Choose **Finale del filmato** to reproduce the last frame using the same parameters and finite map as the movie. **Ripristina** resets the sliders, view and default model.
 
-## Project scope
+### Project scope
 
 I developed DeForm as an individual academic project in Aerospace Engineering at Politecnico di Milano. The accompanying paper discusses structural mechanics through the SpaceX CRS-7 accident, the MATLAB examples illustrate general kinematics and the limits of linearisation.
 
 Start with the square to compare nominal strains along six fibres. The image example applies the same two mapping methods to a colour image. The cube and the extruded **M** extend the comparison to three dimensions. Two further examples use four cubes to explore a spatially varying deformation and the Poisson effect under compression.
 
-## Kinematic model and limitations
+### Project context
+
+This repository is associated with an academic aerospace engineering project and is not an official publication of Politecnico di Milano. The codes are shared for documentation, reproducibility, and portfolio purposes.
+
+### Kinematic model and limitations
 
 The displacement gradient has symmetric and skew-symmetric parts.
 
@@ -77,7 +82,7 @@ The scripts are educational examples. A structural design assessment would also 
 
 The sixteen MATLAB source files are in the repository root. The [media](media) directory contains the MP4, its animated preview and the app preview. The [tests](tests) directory contains the test suite and reference data.
 
-## MATLAB files
+### MATLAB files
 
 | File | Purpose |
 |---|---|
@@ -98,13 +103,7 @@ The sixteen MATLAB source files are in the repository root. The [media](media) d
 | `statoMappaDeForm.m` | Checks the determinants, numerical invertibility and orientation of the two maps and tests the symmetric factor for positive definiteness. |
 | `Funzione_DeForm.m` | Provides the interactive DeForm interface, with sliders controlling three rotations, three angular shears, and three normal-deformation parameters. |
 
-## Four-cube examples
-
-The position-dependent map uses normal parameters 0.2 and −0.1, with shear parameter 0.15. Its gradient includes the spatial derivatives of the mapping coefficients. The 3D panel connects the mapped nodes, while the planar projection samples the continuous field.
-
-The uniaxial example uses a Young's modulus of 1 GPa, a Poisson ratio of 0.35 and a force of −1 MN distributed over 4 m². The factor of 1,000 applies only to displacements in the drawing. The physical shortening of a 1 m specimen is 0.25 mm. Keep the helper functions in the same folder as the scripts.
-
-## Software requirements
+### Software requirements
 
 - Tested in MATLAB R2024b Update 6 on Windows.
 - The image example uses Image Processing Toolbox. Choose an RGB image when prompted.
@@ -128,7 +127,13 @@ The square, cube and image scripts start with the large inputs. Select one input
 
 `Deformazione_letteraM_3D` starts with the small inputs. To try the large case, set `casoGrande = true` in the input section of the script. Angles are in radians.
 
-## Supplementary animation
+### Four-cube examples
+
+The position-dependent map uses normal parameters 0.2 and −0.1, with shear parameter 0.15. Its gradient includes the spatial derivatives of the mapping coefficients. The 3D panel connects the mapped nodes, while the planar projection samples the continuous field.
+
+The uniaxial example uses a Young's modulus of 1 GPa, a Poisson ratio of 0.35 and a force of −1 MN distributed over 4 m². The factor of 1,000 applies only to displacements in the drawing. The physical shortening of a 1 m specimen is 0.25 mm. Keep the helper functions in the same folder as the scripts.
+
+### Supplementary animation
 
 Run `Animazione_letteraM` to play the sequence or `Animazione_letteraM('new-movie.mp4')` to export to a new file.
 
@@ -160,7 +165,3 @@ The source code in this repository is distributed under the MIT License. See the
 - Michelle Vrapi ([ORCID](https://orcid.org/0009-0007-3304-8042))
 
 Politecnico di Milano, Department of Aerospace Science and Technology (DAER).
-
-## Project context
-
-This repository is associated with an academic aerospace engineering project and is not an official publication of Politecnico di Milano. The codes are shared for documentation, reproducibility, and portfolio purposes.
