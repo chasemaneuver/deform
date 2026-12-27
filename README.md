@@ -4,6 +4,7 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25696417.svg)](https://doi.org/10.5281/zenodo.25696417)
 [![Zenodo views](media/badges/zenodo-views.svg)](https://doi.org/10.5281/zenodo.25696417)
 [![Zenodo downloads](media/badges/zenodo-downloads.svg)](https://doi.org/10.5281/zenodo.25696417)
+[![ResearchGate paper](media/badges/researchgate.svg)](https://www.researchgate.net/publication/414776694_From_Deformation_Theory_to_Interactive_Visualization_Development_of_an_Application_for_Engineering_Education)
 [![ORCID: 0009-0007-3304-8042](media/badges/orcid.svg)](https://orcid.org/0009-0007-3304-8042)
 
 **DeForm** is a MATLAB application for comparing linearised and finite deformation. Change the rotation, shear and normal inputs of a three-dimensional letter **M** and watch how its edges and volume change.
